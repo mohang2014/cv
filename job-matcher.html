@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resume vs Job Description Matcher</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    h1 {
+      text-align: center;
+      color: white;
+      margin-bottom: 10px;
+      font-size: 2.5em;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    .subtitle {
+      text-align: center;
+      color: rgba(255,255,255,0.9);
+      margin-bottom: 30px;
+      font-size: 1.1em;
+    }
+    
+    .input-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    
+    @media (max-width: 768px) {
+      .input-section {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .input-card {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    
+    .input-card h2 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 1.3em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .input-card h2 .icon {
+      font-size: 1.5em;
+    }
+    
+    textarea {
+      width: 100%;
+      height: 250px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 15px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      transition: border-color 0.3s;
+    }
+    
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    textarea::placeholder {
+      color: #aaa;
+    }
+    
+    .btn-container {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px 50px;
+      font-size: 1.2em;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 30px rgba(102, 126, 234, 0.5);
+    }
+    
+    .btn:active {
+      transform: translateY(-1px);
+    }
+    
+    .btn-secondary {
+      background: #6c757d;
+      margin-left: 10px;
+      box-shadow: 0 5px 20px rgba(108, 117, 125, 0.4);
+    }
+    
+    .btn-secondary:hover {
+      box-shadow: 0 8px 30px rgba(108, 117, 125, 0.5);
+    }
+    
+    .report-section {
+      display: none;
+    }
+    
+    .report-section.visible {
+      display: block;
+    }
+    
+    .report-card {
+      background: white;
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      margin-bottom: 20px;
+    }
+    
+    .report-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .score-circle {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      position: relative;
+    }
+    
+    .score-circle::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      padding: 8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+    
+    .score-value {
+      font-size: 3.5em;
+      font-weight: bold;
+      color: #333;
+    }
+    
+    .score-label {
+      font-size: 1em;
+      color: #666;
+    }
+    
+    .score-rating {
+      font-size: 1.4em;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    
+    .score-excellent { color: #28a745; }
+    .score-good { color: #17a2b8; }
+    .score-average { color: #ffc107; }
+    .score-poor { color: #dc3545; }
+    
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .metric-card {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      border-left: 4px solid #667eea;
+    }
+    
+    .metric-title {
+      font-size: 0.9em;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    
+    .metric-value {
+      font-size: 2em;
+      font-weight: bold;
+      color: #333;
+    }
+    
+    .metric-detail {
+      font-size: 0.85em;
+      color: #888;
+      margin-top: 5px;
+    }
+    
+    .section-title {
+      font-size: 1.3em;
+      color: #333;
+      margin: 30px 0 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+    
+    .keyword-section {
+      margin-bottom: 25px;
+    }
+    
+    .keyword-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    
+    .keyword-tag {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.9em;
+      font-weight: 500;
+    }
+    
+    .keyword-matched {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .keyword-missing {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .keyword-extra {
+      background: #cce5ff;
+      color: #004085;
+    }
+    
+    .recommendations {
+      background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    
+    .recommendations h3 {
+      color: #333;
+      margin-bottom: 15px;
+    }
+    
+    .recommendations ul {
+      list-style: none;
+      padding: 0;
+    }
+    
+    .recommendations li {
+      padding: 10px 0;
+      padding-left: 30px;
+      position: relative;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+    }
+    
+    .recommendations li:last-child {
+      border-bottom: none;
+    }
+    
+    .recommendations li::before {
+      content: '💡';
+      position: absolute;
+      left: 0;
+    }
+    
+    .skill-category {
+      margin-bottom: 20px;
+    }
+    
+    .skill-category-title {
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 10px;
+      font-size: 1em;
+    }
+    
+    .progress-bar {
+      height: 12px;
+      background: #e0e0e0;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.5s ease;
+    }
+    
+    .progress-excellent { background: linear-gradient(90deg, #28a745, #20c997); }
+    .progress-good { background: linear-gradient(90deg, #17a2b8, #20c997); }
+    .progress-average { background: linear-gradient(90deg, #ffc107, #fd7e14); }
+    .progress-poor { background: linear-gradient(90deg, #dc3545, #fd7e14); }
+    
+    .back-link {
+      display: inline-block;
+      color: white;
+      text-decoration: none;
+      margin-bottom: 20px;
+      font-size: 1em;
+      opacity: 0.9;
+      transition: opacity 0.3s;
+    }
+    
+    .back-link:hover {
+      opacity: 1;
+    }
+    
+    .detailed-analysis {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    
+    .analysis-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .analysis-row:last-child {
+      border-bottom: none;
+    }
+    
+    .analysis-label {
+      color: #555;
+      font-weight: 500;
+    }
+    
+    .analysis-value {
+      font-weight: 600;
+      color: #333;
+    }
+    
+    .print-btn {
+      background: #28a745;
+      margin-left: 10px;
+    }
+    
+    .print-btn:hover {
+      box-shadow: 0 8px 30px rgba(40, 167, 69, 0.5);
+    }
+    
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+      
+      .input-section, .btn-container, .print-hide {
+        display: none !important;
+      }
+      
+      .report-section {
+        display: block !important;
+      }
+      
+      .report-card {
+        box-shadow: none;
+        border: 1px solid #ddd;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="index.html" class="back-link">← Back to Home</a>
+    
+    <h1>📊 Resume vs Job Description Matcher</h1>
+    <p class="subtitle">Analyze how well a resume matches a job description and get actionable insights</p>
+    
+    <div class="input-section">
+      <div class="input-card">
+        <h2><span class="icon">📋</span><label for="jobDescription"> Job Description</label></h2>
+        <textarea id="jobDescription" aria-label="Job Description" placeholder="Paste the job description here...
+
+Example:
+We are looking for a Senior Software Engineer with:
+- 5+ years experience in JavaScript/TypeScript
+- Experience with React, Node.js, and AWS
+- Strong problem-solving skills
+- Excellent communication skills
+- Bachelor's degree in Computer Science"></textarea>
+      </div>
+      
+      <div class="input-card">
+        <h2><span class="icon">📄</span><label for="resumeText"> Resume / CV</label></h2>
+        <textarea id="resumeText" aria-label="Resume or CV" placeholder="Paste the resume/CV content here...
+
+Example:
+John Doe
+Senior Software Engineer
+
+Skills:
+- JavaScript, TypeScript, Python
+- React, Angular, Node.js
+- AWS, Docker, Kubernetes
+
+Experience:
+- 6 years of software development
+- Led team of 5 developers
+- Built scalable web applications"></textarea>
+      </div>
+    </div>
+    
+    <div class="btn-container">
+      <button class="btn" onclick="analyzeMatch()">🔍 Analyze Match</button>
+      <button class="btn btn-secondary" onclick="clearAll()">🗑️ Clear All</button>
+    </div>
+    
+    <div id="reportSection" class="report-section">
+      <div class="report-card">
+        <div class="report-header">
+          <h2>📈 Match Analysis Report</h2>
+          <div class="score-circle" role="img" aria-label="Match score display">
+            <span id="scoreValue" class="score-value" aria-live="polite">0%</span>
+            <span class="score-label">Match Score</span>
+          </div>
+          <div id="scoreRating" class="score-rating" aria-live="polite"></div>
+        </div>
+        
+        <div class="report-grid">
+          <div class="metric-card">
+            <div class="metric-title">Keywords Matched</div>
+            <div id="keywordsMatched" class="metric-value">0/0</div>
+            <div id="keywordPercent" class="metric-detail">0% of required keywords found</div>
+          </div>
+          
+          <div class="metric-card">
+            <div class="metric-title">Skills Coverage</div>
+            <div id="skillsCoverage" class="metric-value">0%</div>
+            <div id="skillsDetail" class="metric-detail">Technical skills alignment</div>
+          </div>
+          
+          <div class="metric-card">
+            <div class="metric-title">Experience Match</div>
+            <div id="experienceMatch" class="metric-value">-</div>
+            <div id="experienceDetail" class="metric-detail">Years of experience analysis</div>
+          </div>
+          
+          <div class="metric-card">
+            <div class="metric-title">Education Match</div>
+            <div id="educationMatch" class="metric-value">-</div>
+            <div id="educationDetail" class="metric-detail">Education requirements check</div>
+          </div>
+        </div>
+        
+        <h3 class="section-title">🎯 Keyword Analysis</h3>
+        
+        <div class="keyword-section">
+          <div class="skill-category">
+            <div class="skill-category-title">✅ Matched Keywords (Found in Resume)</div>
+            <div id="matchedKeywords" class="keyword-list"></div>
+          </div>
+          
+          <div class="skill-category">
+            <div class="skill-category-title">❌ Missing Keywords (Not Found in Resume)</div>
+            <div id="missingKeywords" class="keyword-list"></div>
+          </div>
+          
+          <div class="skill-category">
+            <div class="skill-category-title">➕ Additional Skills (In Resume but not in Job Description)</div>
+            <div id="extraKeywords" class="keyword-list"></div>
+          </div>
+        </div>
+        
+        <h3 class="section-title">📊 Detailed Category Analysis</h3>
+        
+        <div id="categoryAnalysis" class="detailed-analysis"></div>
+        
+        <div class="recommendations">
+          <h3>💡 Recommendations for Improvement</h3>
+          <ul id="recommendations"></ul>
+        </div>
+        
+        <div class="btn-container print-hide" style="margin-top: 30px;">
+          <button class="btn print-btn" onclick="window.print()">🖨️ Print Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    // Configuration constants for scoring thresholds
+    const SCORE_THRESHOLDS = {
+      EXCELLENT: 80,
+      GOOD: 60,
+      AVERAGE: 40
+    };
+    
+    // Weighted scoring for overall match calculation
+    const SCORE_WEIGHTS = {
+      TECHNICAL: 0.45,
+      SOFT_SKILLS: 0.15,
+      EXPERIENCE: 0.25,
+      EDUCATION: 0.15
+    };
+    
+    // Utility function to escape HTML and prevent XSS
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    // Common technical skills and keywords for matching
+    const technicalSkills = [
+      // Programming Languages
+      'javascript', 'typescript', 'python', 'java', 'c++', 'c#', 'ruby', 'go', 'golang', 'rust', 'php', 'swift', 'kotlin', 'scala', 'r', 'matlab', 'perl', 'shell', 'bash', 'powershell',
+      // Frontend
+      'react', 'reactjs', 'react.js', 'angular', 'angularjs', 'vue', 'vuejs', 'vue.js', 'svelte', 'next.js', 'nextjs', 'nuxt', 'gatsby', 'html', 'css', 'sass', 'scss', 'less', 'tailwind', 'bootstrap', 'jquery', 'webpack', 'vite', 'redux', 'mobx',
+      // Backend
+      'node', 'nodejs', 'node.js', 'express', 'expressjs', 'fastify', 'nestjs', 'django', 'flask', 'fastapi', 'spring', 'spring boot', 'springboot', '.net', 'dotnet', 'asp.net', 'rails', 'laravel', 'symfony',
+      // Databases
+      'sql', 'mysql', 'postgresql', 'postgres', 'mongodb', 'redis', 'elasticsearch', 'cassandra', 'dynamodb', 'oracle', 'sqlite', 'mariadb', 'firebase', 'firestore', 'couchdb',
+      // Cloud & DevOps
+      'aws', 'amazon web services', 'azure', 'gcp', 'google cloud', 'docker', 'kubernetes', 'k8s', 'terraform', 'ansible', 'jenkins', 'ci/cd', 'cicd', 'github actions', 'gitlab', 'circleci', 'travis', 'heroku', 'vercel', 'netlify',
+      // Mobile
+      'ios', 'android', 'react native', 'flutter', 'xamarin', 'cordova', 'ionic',
+      // Data & ML
+      'machine learning', 'ml', 'deep learning', 'ai', 'artificial intelligence', 'tensorflow', 'pytorch', 'keras', 'pandas', 'numpy', 'scikit-learn', 'spark', 'hadoop', 'data science', 'data analysis', 'data engineering', 'etl', 'tableau', 'power bi',
+      // Testing
+      'jest', 'mocha', 'chai', 'cypress', 'selenium', 'playwright', 'junit', 'pytest', 'rspec', 'testing', 'unit testing', 'integration testing', 'e2e', 'tdd', 'bdd',
+      // APIs & Protocols
+      'rest', 'restful', 'graphql', 'grpc', 'soap', 'websocket', 'api', 'microservices',
+      // Tools & Misc
+      'git', 'github', 'bitbucket', 'jira', 'confluence', 'slack', 'agile', 'scrum', 'kanban', 'linux', 'unix', 'nginx', 'apache'
+    ];
+    
+    const softSkills = [
+      'leadership', 'communication', 'teamwork', 'problem solving', 'problem-solving', 'analytical', 'creative', 'creativity', 'critical thinking', 'time management', 'project management', 'management', 'collaboration', 'interpersonal', 'presentation', 'mentoring', 'coaching', 'strategic', 'planning', 'organized', 'organization', 'adaptable', 'adaptability', 'flexible', 'flexibility', 'detail-oriented', 'detail oriented', 'proactive', 'self-motivated', 'initiative', 'decision making', 'decision-making', 'negotiation', 'conflict resolution'
+    ];
+    
+    const educationKeywords = [
+      'bachelor', 'master', 'phd', 'doctorate', 'degree', 'bs', 'ba', 'ms', 'ma', 'mba', 'computer science', 'engineering', 'mathematics', 'physics', 'information technology', 'it', 'software engineering', 'university', 'college', 'certification', 'certified', 'bootcamp'
+    ];
+    
+    function extractKeywords(text) {
+      const lowerText = text.toLowerCase();
+      const words = lowerText.match(/[\w+#.-]+/g) || [];
+      const phrases = [];
+      
+      // Extract multi-word phrases
+      technicalSkills.forEach(skill => {
+        if (skill.includes(' ') && lowerText.includes(skill)) {
+          phrases.push(skill);
+        }
+      });
+      
+      softSkills.forEach(skill => {
+        if (skill.includes(' ') && lowerText.includes(skill)) {
+          phrases.push(skill);
+        }
+      });
+      
+      // Combine single words and phrases
+      const allKeywords = new Set([...words, ...phrases]);
+      return allKeywords;
+    }
+    
+    function findMatchingSkills(text, skillList) {
+      const lowerText = text.toLowerCase();
+      return skillList.filter(skill => {
+        const regex = new RegExp('\\b' + skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s*') + '\\b', 'i');
+        return regex.test(lowerText);
+      });
+    }
+    
+    function extractYearsOfExperience(text) {
+      const patterns = [
+        /(\d+)\+?\s*years?\s*(?:of\s*)?(?:experience|exp)/gi,
+        /(\d+)\+?\s*yrs?\s*(?:of\s*)?(?:experience|exp)/gi,
+        /experience[:\s]*(\d+)\+?\s*years?/gi,
+        /(\d+)\+?\s*years?\s*(?:in|of|with)/gi
+      ];
+      
+      let maxYears = 0;
+      patterns.forEach(pattern => {
+        let match;
+        while ((match = pattern.exec(text)) !== null) {
+          const years = parseInt(match[1]);
+          if (years > maxYears && years < 50) {
+            maxYears = years;
+          }
+        }
+      });
+      
+      return maxYears;
+    }
+    
+    function checkEducation(text) {
+      const lowerText = text.toLowerCase();
+      const found = [];
+      
+      if (/\b(phd|doctorate|doctoral)\b/i.test(lowerText)) found.push('PhD/Doctorate');
+      if (/\b(master|ms|ma|mba|m\.s\.|m\.a\.)\b/i.test(lowerText)) found.push('Master\'s');
+      if (/\b(bachelor|bs|ba|b\.s\.|b\.a\.|undergraduate)\b/i.test(lowerText)) found.push('Bachelor\'s');
+      if (/\b(certification|certified)\b/i.test(lowerText)) found.push('Certification');
+      
+      return found;
+    }
+    
+    function analyzeMatch() {
+      const jobDesc = document.getElementById('jobDescription').value.trim();
+      const resume = document.getElementById('resumeText').value.trim();
+      
+      if (!jobDesc || !resume) {
+        alert('Please enter both the job description and resume text.');
+        return;
+      }
+      
+      // Find technical skills
+      const jobTechSkills = findMatchingSkills(jobDesc, technicalSkills);
+      const resumeTechSkills = findMatchingSkills(resume, technicalSkills);
+      
+      // Find soft skills
+      const jobSoftSkills = findMatchingSkills(jobDesc, softSkills);
+      const resumeSoftSkills = findMatchingSkills(resume, softSkills);
+      
+      // Calculate matched and missing
+      const matchedTech = jobTechSkills.filter(skill => resumeTechSkills.includes(skill));
+      const missingTech = jobTechSkills.filter(skill => !resumeTechSkills.includes(skill));
+      const extraTech = resumeTechSkills.filter(skill => !jobTechSkills.includes(skill));
+      
+      const matchedSoft = jobSoftSkills.filter(skill => resumeSoftSkills.includes(skill));
+      const missingSoft = jobSoftSkills.filter(skill => !resumeSoftSkills.includes(skill));
+      const extraSoft = resumeSoftSkills.filter(skill => !jobSoftSkills.includes(skill));
+      
+      // All matched/missing/extra
+      const allMatched = [...matchedTech, ...matchedSoft];
+      const allMissing = [...missingTech, ...missingSoft];
+      const allExtra = [...extraTech, ...extraSoft];
+      
+      // Calculate keyword match percentage
+      const totalJobKeywords = jobTechSkills.length + jobSoftSkills.length;
+      const keywordMatchPercent = totalJobKeywords > 0 ? Math.round((allMatched.length / totalJobKeywords) * 100) : 0;
+      
+      // Experience analysis
+      const jobYears = extractYearsOfExperience(jobDesc);
+      const resumeYears = extractYearsOfExperience(resume);
+      
+      let experienceScore = 100;
+      let experienceStatus = 'N/A';
+      let experienceDetail = 'No specific experience requirements detected';
+      
+      if (jobYears > 0) {
+        if (resumeYears >= jobYears) {
+          experienceScore = 100;
+          experienceStatus = '✓ Met';
+          experienceDetail = `Required: ${jobYears}+ years, Resume: ${resumeYears}+ years`;
+        } else if (resumeYears > 0) {
+          experienceScore = Math.round((resumeYears / jobYears) * 100);
+          experienceStatus = 'Partial';
+          experienceDetail = `Required: ${jobYears}+ years, Resume: ${resumeYears}+ years`;
+        } else {
+          experienceScore = 0;
+          experienceStatus = 'Not Found';
+          experienceDetail = `Required: ${jobYears}+ years, not found in resume`;
+        }
+      }
+      
+      // Education analysis
+      const jobEducation = checkEducation(jobDesc);
+      const resumeEducation = checkEducation(resume);
+      
+      let educationScore = 100;
+      let educationStatus = 'N/A';
+      let educationDetail = 'No specific education requirements detected';
+      
+      if (jobEducation.length > 0) {
+        const educationMatch = jobEducation.some(edu => resumeEducation.includes(edu));
+        if (educationMatch) {
+          educationScore = 100;
+          educationStatus = '✓ Met';
+          educationDetail = `Found: ${resumeEducation.join(', ')}`;
+        } else if (resumeEducation.length > 0) {
+          educationScore = 50;
+          educationStatus = 'Partial';
+          educationDetail = `Required: ${jobEducation.join('/')}, Found: ${resumeEducation.join(', ')}`;
+        } else {
+          educationScore = 0;
+          educationStatus = 'Not Found';
+          educationDetail = `Required: ${jobEducation.join('/')}`;
+        }
+      }
+      
+      // Calculate overall score using defined weights
+      const techScore = jobTechSkills.length > 0 ? (matchedTech.length / jobTechSkills.length) * 100 : 100;
+      const softScore = jobSoftSkills.length > 0 ? (matchedSoft.length / jobSoftSkills.length) * 100 : 100;
+      
+      const overallScore = Math.round(
+        (techScore * SCORE_WEIGHTS.TECHNICAL) +
+        (softScore * SCORE_WEIGHTS.SOFT_SKILLS) +
+        (experienceScore * SCORE_WEIGHTS.EXPERIENCE) +
+        (educationScore * SCORE_WEIGHTS.EDUCATION)
+      );
+      
+      // Display results
+      displayResults({
+        overallScore,
+        keywordMatchPercent,
+        allMatched,
+        allMissing,
+        allExtra,
+        matchedTech,
+        missingTech,
+        matchedSoft,
+        missingSoft,
+        techScore,
+        softScore,
+        experienceStatus,
+        experienceDetail,
+        experienceScore,
+        educationStatus,
+        educationDetail,
+        educationScore,
+        totalJobKeywords,
+        jobTechSkills,
+        jobSoftSkills
+      });
+    }
+    
+    function displayResults(data) {
+      // Show report section
+      document.getElementById('reportSection').classList.add('visible');
+      
+      // Scroll to report
+      document.getElementById('reportSection').scrollIntoView({ behavior: 'smooth' });
+      
+      // Update score
+      document.getElementById('scoreValue').textContent = data.overallScore + '%';
+      
+      // Update rating
+      const ratingEl = document.getElementById('scoreRating');
+      if (data.overallScore >= SCORE_THRESHOLDS.EXCELLENT) {
+        ratingEl.textContent = 'Excellent Match! 🎉';
+        ratingEl.className = 'score-rating score-excellent';
+      } else if (data.overallScore >= SCORE_THRESHOLDS.GOOD) {
+        ratingEl.textContent = 'Good Match 👍';
+        ratingEl.className = 'score-rating score-good';
+      } else if (data.overallScore >= SCORE_THRESHOLDS.AVERAGE) {
+        ratingEl.textContent = 'Average Match 📊';
+        ratingEl.className = 'score-rating score-average';
+      } else {
+        ratingEl.textContent = 'Needs Improvement ⚠️';
+        ratingEl.className = 'score-rating score-poor';
+      }
+      
+      // Update metrics
+      document.getElementById('keywordsMatched').textContent = `${data.allMatched.length}/${data.totalJobKeywords}`;
+      document.getElementById('keywordPercent').textContent = `${data.keywordMatchPercent}% of required keywords found`;
+      
+      document.getElementById('skillsCoverage').textContent = `${Math.round(data.techScore)}%`;
+      document.getElementById('skillsDetail').textContent = `${data.matchedTech.length} of ${data.jobTechSkills.length} technical skills matched`;
+      
+      document.getElementById('experienceMatch').textContent = data.experienceStatus;
+      document.getElementById('experienceDetail').textContent = data.experienceDetail;
+      
+      document.getElementById('educationMatch').textContent = data.educationStatus;
+      document.getElementById('educationDetail').textContent = data.educationDetail;
+      
+      // Update keyword lists
+      updateKeywordList('matchedKeywords', data.allMatched, 'keyword-matched');
+      updateKeywordList('missingKeywords', data.allMissing, 'keyword-missing');
+      updateKeywordList('extraKeywords', data.allExtra, 'keyword-extra');
+      
+      // Update category analysis
+      const categoryHTML = `
+        <div class="analysis-row">
+          <span class="analysis-label">Technical Skills Match</span>
+          <span class="analysis-value">${Math.round(data.techScore)}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${getProgressClass(data.techScore)}" style="width: ${data.techScore}%"></div>
+        </div>
+        
+        <div class="analysis-row" style="margin-top: 15px;">
+          <span class="analysis-label">Soft Skills Match</span>
+          <span class="analysis-value">${Math.round(data.softScore)}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${getProgressClass(data.softScore)}" style="width: ${data.softScore}%"></div>
+        </div>
+        
+        <div class="analysis-row" style="margin-top: 15px;">
+          <span class="analysis-label">Experience Match</span>
+          <span class="analysis-value">${data.experienceScore}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${getProgressClass(data.experienceScore)}" style="width: ${data.experienceScore}%"></div>
+        </div>
+        
+        <div class="analysis-row" style="margin-top: 15px;">
+          <span class="analysis-label">Education Match</span>
+          <span class="analysis-value">${data.educationScore}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${getProgressClass(data.educationScore)}" style="width: ${data.educationScore}%"></div>
+        </div>
+      `;
+      document.getElementById('categoryAnalysis').innerHTML = categoryHTML;
+      
+      // Generate recommendations
+      generateRecommendations(data);
+    }
+    
+    function updateKeywordList(elementId, keywords, className) {
+      const container = document.getElementById(elementId);
+      if (keywords.length === 0) {
+        container.innerHTML = '<span style="color: #888; font-style: italic;">None</span>';
+      } else {
+        // Escape HTML to prevent XSS
+        container.innerHTML = keywords.map(kw => 
+          `<span class="keyword-tag ${className}">${escapeHtml(kw)}</span>`
+        ).join('');
+      }
+    }
+    
+    function getProgressClass(score) {
+      if (score >= SCORE_THRESHOLDS.EXCELLENT) return 'progress-excellent';
+      if (score >= SCORE_THRESHOLDS.GOOD) return 'progress-good';
+      if (score >= SCORE_THRESHOLDS.AVERAGE) return 'progress-average';
+      return 'progress-poor';
+    }
+    
+    function generateRecommendations(data) {
+      const recommendations = [];
+      
+      if (data.missingTech.length > 0) {
+        const topMissing = data.missingTech.slice(0, 5).map(s => escapeHtml(s)).join(', ');
+        recommendations.push(`Add these missing technical skills to your resume if you have experience with them: ${topMissing}`);
+      }
+      
+      if (data.missingSoft.length > 0) {
+        recommendations.push(`Consider highlighting these soft skills: ${data.missingSoft.map(s => escapeHtml(s)).join(', ')}`);
+      }
+      
+      if (data.experienceScore < 100 && data.experienceStatus !== 'N/A') {
+        recommendations.push('Your experience level may be below the requirement. Consider highlighting relevant projects or freelance work.');
+      }
+      
+      if (data.educationScore < 100 && data.educationStatus !== 'N/A') {
+        recommendations.push('Consider adding relevant certifications or courses to strengthen your educational background.');
+      }
+      
+      if (data.allExtra.length > 3) {
+        recommendations.push('You have additional skills that may make you a diverse candidate. Consider creating a tailored resume version.');
+      }
+      
+      if (data.overallScore >= SCORE_THRESHOLDS.EXCELLENT) {
+        recommendations.push('Great match! Make sure to customize your cover letter to highlight your matching qualifications.');
+      } else if (data.overallScore >= SCORE_THRESHOLDS.GOOD) {
+        recommendations.push('Good foundation! Focus on acquiring or highlighting the missing skills to improve your match.');
+      } else {
+        recommendations.push('Consider gaining experience in the required skills or looking for positions better aligned with your current skill set.');
+      }
+      
+      if (data.techScore < 50) {
+        recommendations.push('Focus on learning the core technical skills required for this position through online courses or projects.');
+      }
+      
+      const recContainer = document.getElementById('recommendations');
+      recContainer.innerHTML = recommendations.map(rec => `<li>${rec}</li>`).join('');
+    }
+    
+    function clearAll() {
+      document.getElementById('jobDescription').value = '';
+      document.getElementById('resumeText').value = '';
+      document.getElementById('reportSection').classList.remove('visible');
+    }
+  </script>
+</body>
+</html>
